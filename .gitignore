@@ -1,0 +1,4 @@
+*.exe
+*.dll
+view*.png
+test-session/
