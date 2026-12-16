@@ -11,6 +11,14 @@ On 64-bit Windows with .NET Framework 4.8, run `build.cmd` in the project folder
 - Green shows downloads and blue shows uploads on the graph. It rescales to the highest rate over the last 60 samples. Hover for the scale. Rates use decimal KB and MB. A quiet graph with a recent successful check means the connection can still reach the check service.
 - Check now requests a fresh check. Data saver spaces checks 60 seconds apart, including retries. Alerts use Windows tray notifications after 30 seconds of persistent trouble and on recovery.
 
+## App usage in v1.1
+
+Open Details and choose Apps or History. The compact and slim views keep their original layout. Apps ranks downloads plus uploads for the current Windows internet profile. Choose 1 minute, 5 minutes, 1 hour or Session. Session covers the current profile since launch, even if you have used other networks. The adapter totals above cover all monitored connections.
+
+The list checks Windows every 10 seconds while visible. Windows supplies delayed batches. The timestamp marks the first read or the last observed change in totals. Short windows may be empty between batches. Percentages use the sum of reported app bytes, which can differ from the adapter totals. Similar executable names are grouped together. Some services share an executable. Unrecognised entries appear under Other / unidentified. No app usage is saved to disk by Network Pulse.
+
+The optional app warning checks five-minute usage once a minute, including in the tray. It requires at least 5 MB from one identified app and a share of at least 70%. Windows can show one warning every 15 minutes. This setting is separate from connection alerts.
+
 ## Reading the status
 
 Online means an HTTPS check succeeded. Slow means the successful request took at least one second. The time includes connection setup and may reflect a slow proxy or endpoint. Unstable means at least two of the latest four checks failed before a success. The details panel counts up to 12 checks on the current connection.

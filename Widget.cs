@@ -17,7 +17,7 @@ using System.Windows.Threading;
 using Forms=System.Windows.Forms;
 using Timer=System.Windows.Threading.DispatcherTimer;
 
-class Widget:Window {
+partial class Widget:Window {
     static Brush Paint(string hex){return (Brush)new BrushConverter().ConvertFromString("#"+hex);}
     static Brush mint=Paint("58E1C0"),blue=Paint("83B9FF"),muted=Paint("A9BBD0"),paper=Paint("F1F6FF"),panel=Paint("1A2B40");
     StackPanel body=new StackPanel(), normal=new StackPanel(), more=new StackPanel();
@@ -64,6 +64,7 @@ class Widget:Window {
         var name=await Task.Run(()=>Link.InternetProfile());
         readingProfile=false;
         if(closed||generation!=version||refresh)return;
+        if(profile!=name)ClearUsage();
         profile=name;
         profileDue=DateTime.UtcNow.AddSeconds(5);
         ShowConnection();
@@ -91,7 +92,7 @@ class Widget:Window {
         edge.SetValue(Border.BackgroundProperty,panel);
         var cp=new FrameworkElementFactory(typeof(ContentPresenter));cp.SetValue(FrameworkElement.MarginProperty,new Thickness(9,5,9,5));
         edge.AppendChild(cp);template.VisualTree=edge;b.Template=template;
-        b.MouseEnter+=(s,e)=>b.Foreground=mint;b.MouseLeave+=(s,e)=>b.Foreground=paper;
+        b.MouseEnter+=(s,e)=>b.Foreground=mint;b.MouseLeave+=(s,e)=>b.Foreground=b.Tag as Brush??paper;
         b.Click+=(s,e)=>action();parent.Children.Add(b);DockPanel.SetDock(b,Dock.Right);return b;
     }
     static DockPanel Row(Panel parent,int gap){
@@ -128,8 +129,7 @@ class Widget:Window {
         latency=Label(stats,"",13,paper,true);
         detail=Label(more,"",12,muted);detail.TextWrapping=TextWrapping.Wrap;
         volume=Label(Row(more,12),"",13,paper);
-        Label(Row(more,14),"Connection history",13,paper,true);
-        more.Children.Add(log);
+        SetupUsage();
         var options=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,12,0,14)};more.Children.Add(options);
         pin=Option(options,"On top","Keep above other windows",true);
         saver=Option(options,"Data saver","Check every 60 seconds",false);
@@ -142,6 +142,7 @@ class Widget:Window {
         Label(controls,"",12,muted);
         var area=SystemParameters.WorkArea;Left=area.Right-Width-18;Top=area.Top+24;
         if(!test) LoadPrefs();
+        if(!test && Environment.GetCommandLineArgs().Contains("--details"))mode=1;
         Topmost=pin.IsChecked==true;Mode(mode);
         SizeChanged+=(s,e)=>Fit();
         MouseLeftButtonDown+=(s,e)=>{if(e.ButtonState==MouseButtonState.Pressed){DragMove();Fit();}};
@@ -182,12 +183,13 @@ class Widget:Window {
             Directory.CreateDirectory(folder);
             if(File.Exists(history))foreach(var line in File.ReadAllLines(history).Take(200))log.Items.Add(line);
             if(!File.Exists(settings))return;
-            var p=File.ReadAllLines(settings);if(p.Length!=6)return;
+            var p=File.ReadAllLines(settings);if(p.Length<6)return;
+            usageAlerts.IsChecked=p.Length>6&&p[6]=="True";
             Left=int.Parse(p[0]);Top=int.Parse(p[1]);mode=int.Parse(p[2]);pin.IsChecked=p[3]=="True";saver.IsChecked=p[4]=="True";alerts.IsChecked=p[5]=="True";
         }catch(Exception){log.Items.Insert(0,"Could not load local preferences");}
     }
     void Save(){
-        try{File.WriteAllLines(settings,new[]{((int)Left).ToString(),((int)Top).ToString(),mode.ToString(),pin.IsChecked.ToString(),saver.IsChecked.ToString(),alerts.IsChecked.ToString()});}
+        try{File.WriteAllLines(settings,new[]{((int)Left).ToString(),((int)Top).ToString(),mode.ToString(),pin.IsChecked.ToString(),saver.IsChecked.ToString(),alerts.IsChecked.ToString(),usageAlerts.IsChecked.ToString()});}
         catch(IOException){}catch(UnauthorizedAccessException){}
     }
     void Record(string text){
@@ -210,12 +212,14 @@ class Widget:Window {
             version++;health=new Health();next=DateTime.MinValue;
             linkName=string.Join(" + ",links.Select(x=>x.Name));
             profile="";profileDue=DateTime.MinValue;
+            ClearUsage();
             if(links.Length==0)health.State=error?"Unavailable":"Disconnected";
             health.Detail=error?"Could not read Windows counters":links.Length==0?"No active adapter detected":"Waiting for first check";
             if(links.Length>0)Record("Checking "+linkName);
             if(dt>10)points.Clear();
         }
         if(links.Length>0)UpdateProfile();
+        PollUsage(now);
         Draw(traffic.Down,traffic.Up);
         Render(now);
         if(links.Length==0||busy||now<next)return;
@@ -233,6 +237,7 @@ class Widget:Window {
     public void Preview(){
         health.Apply(new Probe{Ok=true,Ms=84,Detail="Microsoft responded"},DateTime.UtcNow);
         linkName="Wi-Fi";profile="Train Wi-Fi";status="Online";traffic.Down=126000;traffic.Up=18000;
+        DisplayUsage(Usage.Group(new[]{Usage.Entry("onedrive.exe","",42600000,8400000),Usage.Entry("ms-teams.exe","",14200000,3100000),Usage.Entry("chrome.exe","",9400000,500000),Usage.Entry("","",3800000,300000)}));
         Render(DateTime.UtcNow);
     }
 #endif
