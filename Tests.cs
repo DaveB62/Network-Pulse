@@ -8,6 +8,17 @@ class Tests {
  [STAThread] static int Main(string[] args){
  try{
  var t=new Traffic();
+ var rows=Usage.Group(new[]{Usage.Entry("","",1000000,0),Usage.Entry(@"C:\test\chrome.exe","",3000000,100),Usage.Entry("Chrome.EXE","",2000000,200),Usage.Entry("empty.exe","",0,0)});
+ Assert(rows.Length==2&&rows[0].Name=="Google Chrome"&&rows[0].Rx==5000000&&rows[0].Tx==300,"group and rank by volume");
+ Assert(rows[1].Name==Usage.Other,"unidentified usage");
+ Assert(Usage.Dominates(rows)&&!Usage.Dominates(new[]{Usage.Entry("","",9000000,1)})&&!Usage.Dominates(new[]{Usage.Entry("chrome.exe","",450000,0)}),"usage warning thresholds");
+ if(args.Length>0){
+ var end=DateTime.UtcNow;
+ foreach(int minutes in new[]{1,5,60}){
+ var data=System.Threading.Tasks.Task.Run(()=>Usage.Read(end.AddMinutes(-minutes),end)).Result;
+ Console.WriteLine(minutes+" min groups "+(data==null?"no profile":data.Length.ToString()));
+ }
+ }
  Link a=new Link{Id="a",Rx=500,Tx=100};
  Assert(t.Sample(new[]{a},1)&&t.Down==0,"baseline");
  t.Sample(new[]{a},1);Assert(t.Down==0 && t.Up==0,"idle");
