@@ -11,6 +11,9 @@ class Tests {
  var rows=Usage.Group(new[]{Usage.Entry("","",1000000,0),Usage.Entry(@"C:\test\chrome.exe","",3000000,100),Usage.Entry("Chrome.EXE","",2000000,200),Usage.Entry("empty.exe","",0,0)});
  Assert(rows.Length==2&&rows[0].Name=="Google Chrome"&&rows[0].Rx==5000000&&rows[0].Tx==300,"group and rank by volume");
  Assert(rows[1].Name==Usage.Other,"unidentified usage");
+ var packages=Usage.Group(new[]{Usage.Entry("MSTeams_example","",10,20),Usage.Entry("ms-teams.exe","",30,40),Usage.Entry("OpenAI.Codex_example","",5,5)});
+ Assert(packages.Length==2&&packages[0].Name=="Microsoft Teams"&&packages[0].Total==100&&packages[1].Name=="OpenAI Codex","package labels and merging");
+ Assert(Usage.Entry("System","",1,1).Name=="Windows System"&&Usage.Entry(@"C:\folder\ZSATunnel.exe","",1,1).Source=="ZSATunnel.exe","system and filename labels");
  Assert(Usage.Dominates(rows)&&!Usage.Dominates(new[]{Usage.Entry("","",9000000,1)})&&!Usage.Dominates(new[]{Usage.Entry("chrome.exe","",450000,0)}),"usage warning thresholds");
  if(args.Length>0){
  var end=DateTime.UtcNow;
@@ -56,15 +59,16 @@ class Tests {
  int seconds=0;
  clock.Tick+=(s,e)=>{
  seconds++;
- if(seconds==1){live.Mode(1);live.Minimise();Assert(!live.IsVisible,"hide to tray");}
+ if(seconds==1){live.Mode(1);live.Close();Assert(!live.IsVisible,"close to tray");}
  if(seconds==2){live.Restore();Assert(live.IsVisible,"restore");live.Mode(2);}
  if(seconds==3)live.Mode(0);
  if(seconds>=4 && (!live.Title.Equals("Network Pulse") || seconds>=18 || !File.ReadAllLines(Path.Combine(folder,"events.txt"))[0].EndsWith("Checking"))){
- clock.Stop();live.Close();
+ clock.Stop();live.ExitWidget();
  }
  };
  clock.Start();app.Run(live);
  Assert(File.Exists(Path.Combine(folder,"preferences.txt")),"widget lifecycle");
+ Assert(File.ReadAllLines(Path.Combine(folder,"events.txt"))[0].Contains("tray exit"),"exit log");
  Console.WriteLine(File.ReadAllLines(Path.Combine(folder,"events.txt"))[0]);
  }
  return 0;

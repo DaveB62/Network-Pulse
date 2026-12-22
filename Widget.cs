@@ -109,7 +109,7 @@ partial class Widget:Window {
         AllowsTransparency=true;Background=Brushes.Transparent;FontFamily=new FontFamily("Segoe UI");ShowInTaskbar=false;
         Content=new Border{CornerRadius=new CornerRadius(14),Background=Paint("0E1B2B"),BorderBrush=Paint("32465D"),BorderThickness=new Thickness(1),Padding=new Thickness(15,12,15,13),Child=body};
         var top=Row(body,0);
-        ActionButton(top,"×","Exit Network Pulse",Close);
+        ActionButton(top,"×","Close to tray · right-click the tray icon to exit",Minimise);
         ActionButton(top,"–","Minimise to tray · click the turquoise pulse to restore",Minimise);
         ActionButton(top,"↕","Toggle slim view",()=>Mode(mode==2?0:2));
         state=Label(top,"Checking",16,mint,true);
@@ -153,14 +153,30 @@ partial class Widget:Window {
         tray=new Forms.NotifyIcon{Icon=pulseIcon,Text=Title,Visible=true};
         StateChanged+=(s,e)=>{if(WindowState==WindowState.Minimized)Minimise();};
         tray.MouseClick+=(s,e)=>{if(e.Button==Forms.MouseButtons.Left)Restore();};
-        tray.ContextMenu=new Forms.ContextMenu(new[]{new Forms.MenuItem("Show Network Pulse",(s,e)=>Restore()),new Forms.MenuItem("Exit",(s,e)=>Close())});
+        tray.ContextMenu=new Forms.ContextMenu(new[]{new Forms.MenuItem("Show Network Pulse",(s,e)=>Restore()),new Forms.MenuItem("Exit Network Pulse",(s,e)=>ExitWidget())});
+        Closing+=(s,e)=>{
+            if(exitReason==null&&!Dispatcher.HasShutdownStarted){e.Cancel=true;Minimise();}
+        };
+        if(Application.Current!=null)Application.Current.SessionEnding+=(s,e)=>exitReason="Windows "+e.ReasonSessionEnding;
         NetworkChange.NetworkAddressChanged+=Changed;
-        timer.Tick+=(s,e)=>Tick();Loaded+=(s,e)=>{Record("Session started");Tick();timer.Start();};
-        Closed+=(s,e)=>{closed=true;timer.Stop();NetworkChange.NetworkAddressChanged-=Changed;tray.Dispose();pulseIcon.Dispose();Save();};
+        timer.Tick+=(s,e)=>Tick();Loaded+=(s,e)=>{
+            var args=Environment.GetCommandLineArgs();
+            Record("Session started · "+(args.Contains("--recover")?"unlock or resume":args.Contains("--signin")?"sign-in":"manual"));
+            Tick();timer.Start();
+        };
+        Closed+=(s,e)=>{
+            closed=true;timer.Stop();NetworkChange.NetworkAddressChanged-=Changed;
+            tray.Dispose();pulseIcon.Dispose();Save();
+            Record("Session ended · "+(exitReason??"shutdown"));
+        };
     }
+    string exitReason;
+    public void ExitWidget(){exitReason="tray exit";Close();}
     void Changed(object s,EventArgs e){refresh=true;}
     bool explained;
     public void Minimise(){
+        if(!IsVisible)return;
+        Save();
         tray.Visible=true;
         Hide();
         if(!explained){
@@ -283,7 +299,11 @@ partial class Widget:Window {
         bool first;
         using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,"Local\\NetworkPulseShow"))
         using(var mutex=new Mutex(true,"Local\\NetworkPulseWidget",out first)){
-            if(!first){signal.Set();return;}
+            if(!first){
+                var args=Environment.GetCommandLineArgs();
+                if(!args.Contains("--recover")&&!args.Contains("--signin"))signal.Set();
+                return;
+            }
             ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
             var app=new Application();
             var widget=new Widget();
