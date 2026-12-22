@@ -6,12 +6,19 @@ On 64-bit Windows with .NET Framework 4.8, run `build.cmd` in the project folder
 
 - Choose Details to see session totals, recent successful checks, history and settings. Hover over the totals for combined usage.
 - The line below the status shows the Windows internet connection profile and monitored adapters. Hover for the full name. Windows may report a VPN profile or just the adapter name. Profile names are displayed only and do not go into the event log.
-- The double arrow toggles slim mode. The minus button or Escape minimises to the turquoise pulse icon near the clock. Check the hidden icons arrow if needed. Click the icon or open NetworkPulse.exe again to restore the window. The cross exits and saves preferences.
-- To start at sign-in, press Win+R, enter `shell:startup` and place a shortcut to `NetworkPulse.exe` in that folder. Skip this step if Network Pulse already appears in Settings > Apps > Startup.
+- The double arrow toggles slim mode. The cross, minus button, Alt+F4 and Escape minimise to the turquoise pulse icon near the clock. Click the icon or open NetworkPulse.exe again to restore the window. Right-click the icon and choose Exit Network Pulse to quit.
 - Green shows downloads and blue shows uploads on the graph. It rescales to the highest rate over the last 60 samples. Hover for the scale. Rates use decimal KB and MB. A quiet graph with a recent successful check means the connection can still reach the check service.
 - Check now requests a fresh check. Data saver spaces checks 60 seconds apart, including retries. Alerts use Windows tray notifications after 30 seconds of persistent trouble and on recovery.
 
-## App usage in v1.1
+## Startup and recovery in v1.2
+
+To opt in, run setup-recovery.cmd after building in a permanent folder. It registers a sign-in command and a Windows scheduled task for unlock and resume under your account. An existing widget stays in its current view. After an explicit exit the next unlock, resume or sign-in can start the app again. To disable recovery, disable the NetworkPulse-Recovery task for your account in Task Scheduler. Sign-in startup can be disabled separately under Settings > Apps > Startup.
+
+History records the launch reason and clean exits. An abrupt termination may leave no exit entry.
+
+## App usage
+
+Hover over an app name to see the executable or Windows package label. Known desktop and packaged versions of the same app are grouped together. Network tunnels and Windows services may carry traffic for multiple programs. Windows sometimes reports bytes without an app identity.
 
 Open Details and choose Apps or History. The compact and slim views keep their original layout. Apps ranks downloads plus uploads for the current Windows internet profile. Choose 1 minute, 5 minutes, 1 hour or Session. Session covers the current profile since launch, even if you have used other networks. The adapter totals above cover all monitored connections.
 

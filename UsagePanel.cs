@@ -87,7 +87,8 @@ partial class Widget {
             double share=item.Total/total;
             var pct=Label(row,share<0.005?"<1%":share.ToString("0%"),12,paper,true);Right(pct);
             if(item.Icon!=null)row.Children.Add(new Image{Source=item.Icon,Width=16,Height=16,Margin=new Thickness(0,0,6,0)});
-            Label(row,item.Name,13,paper,true).ToolTip=item.Name;
+            row.ToolTip=item.Name+"\n"+item.Source;
+            Label(row,item.Name,13,paper,true);
             var numbers=Row(entries,0);numbers.Margin=new Thickness(0,0,6,3);
             Right(Label(numbers,"↑ "+Traffic.Format(item.Tx),12,blue));
             Label(numbers,"↓ "+Traffic.Format(item.Rx),12,mint);
